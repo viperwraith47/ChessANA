@@ -7,6 +7,10 @@ import {
   loadChessComGameFromUrl,
 } from '../../chesscom/chesscomApi'
 import { chessComDate, chessComResult, plural, timeClassLabel } from '../../utils/format'
+import {
+  getRememberedChessComUsername,
+  rememberChessComUsername,
+} from '../../utils/chessComUsernameCookie'
 import { SearchIcon } from '../common/Icons'
 
 type ImportMode = 'username' | 'url'
@@ -24,7 +28,7 @@ export interface ChessComImportProps {
 
 export function ChessComImport({ onLoadPgn, onUsePgn }: ChessComImportProps) {
   const [mode, setMode] = useState<ImportMode>('username')
-  const [username, setUsername] = useState('')
+  const [username, setUsername] = useState(() => getRememberedChessComUsername())
   const [url, setUrl] = useState('')
   const [urlUsername, setUrlUsername] = useState('')
   const [needsUsername, setNeedsUsername] = useState(false)
@@ -70,6 +74,8 @@ export function ChessComImport({ onLoadPgn, onUsePgn }: ChessComImportProps) {
       setError('Enter a Chess.com username first.')
       return
     }
+
+    rememberChessComUsername(name)
 
     await runTask(async (signal) => {
       const result = await fetchRecentGames(name, count, signal)
@@ -176,9 +182,13 @@ export function ChessComImport({ onLoadPgn, onUsePgn }: ChessComImportProps) {
               <input
                 value={username}
                 onChange={(event) => {
-                  setUsername(event.target.value)
+                  const next = event.target.value
+                  setUsername(next)
                   setError(null)
+                  // Keeps the cookie in step with the field, including clears.
+                  if (!next.trim()) rememberChessComUsername('')
                 }}
+                onBlur={() => rememberChessComUsername(username)}
                 placeholder="e.g. Hikaru"
                 autoComplete="off"
                 spellCheck={false}

@@ -172,7 +172,8 @@ export default function App() {
 
               <p className="privacy-note">
                 <InfoIcon size={14} />
-                Games and analysis stay in memory in this tab. The only network requests are to
+                Games and analysis stay in memory in this tab, and your Chess.com username is kept
+                in a session cookie only to prefill the import form. The only network requests are to
                 Chess.com's public archive when you import a game.
               </p>
             </div>
