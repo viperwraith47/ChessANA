@@ -14,7 +14,6 @@ import { MoveList } from './components/review/MoveList'
 import { MoveStrip } from './components/review/MoveStrip'
 import { ReviewActions } from './components/review/ReviewActions'
 import { ChessPiece } from './theme/pieces/ChessPiece'
-import { PieceDefs } from './theme/pieces/PieceDefs'
 
 type Screen = 'report' | 'review'
 
@@ -109,8 +108,6 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <PieceDefs />
-
       <AppBar
         hasGame={game !== null}
         screen={screen}

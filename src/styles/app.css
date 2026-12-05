@@ -1296,6 +1296,9 @@
   width: 98%;
   height: 98%;
   pointer-events: none;
+  /* The reference PNGs carry a small transparent margin; scale them back up
+     so the silhouettes sit on the square like the old drawn pieces did. */
+  transform: scale(1.12);
   filter: drop-shadow(0 1px 1px rgba(24, 30, 18, 0.26));
 }
 

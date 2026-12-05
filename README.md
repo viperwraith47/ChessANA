@@ -169,10 +169,11 @@ src/
     graph/EvalGraph.tsx       Clickable SVG evaluation graph
     loader/                   PGN and Chess.com import UI
     common/                   App bar, coach avatar, icons, classification badge
-  theme/pieces/               Original SVG pieces and gradient definitions
+  theme/pieces/               Piece component that renders the PNG set
   hooks/useChessReview.ts     State, engine lifecycle, keyboard navigation
   styles/                     Design tokens and layout
 public/engine/                Vendored Stockfish 19 lite single-threaded build
+public/pieces/                Piece artwork (wp.png … bk.png)
 public/coach.jpg              Original generated coach portrait
 MOBILE_PLAN.md                Dedicated mobile web implementation plan
 scripts/fetch-engine.mjs      Engine download helper
@@ -194,7 +195,7 @@ wasm  ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de
 
 ## Artwork and affiliation
 
-The board palette (`#ede9da` light, `#7c8f63` dark) and the twelve SVG pieces are original artwork made for this project, inspired by the supplied glossy "Neo" reference. Every piece is drawn on the same 100×100 grid with a shared two-step pedestal and baseline, one outline weight and one gloss palette per side, so the set stays visually even on every square. They are not copied from Chess.com. The coach portrait (`public/coach.jpg`) is an original AI-generated illustration created for this project; no Chess.com coach art is used. The app is not affiliated with or endorsed by Chess.com.
+The board palette (`#ebecd0` light, `#739552` dark) and the twelve pieces are taken from the supplied reference set: the pieces are transparent PNGs in `public/pieces/`, one canvas and one baseline per colour, so the set stays visually even on every square. The coach portrait (`public/coach.jpg`) is an original AI-generated illustration created for this project; no Chess.com coach art is used. The app is not affiliated with or endorsed by Chess.com.
 
 The board itself is an explicit 8×8 grid (`grid-template-columns` and `grid-template-rows` both `repeat(8, minmax(0, 1fr))`), so all 64 tiles are exactly the same size regardless of which squares hold pieces, badges or coordinate labels. Pieces are absolutely positioned inside their square and cannot resize a row.
 

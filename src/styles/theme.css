@@ -69,8 +69,8 @@
   --coach-muted: #5c5a54;
 
   /* Board */
-  --board-light: #ede9da;
-  --board-dark: #7c8f63;
+  --board-light: #ebecd0;
+  --board-dark: #739552;
   --board-highlight: rgba(214, 196, 128, 0.5);
 
   /* Type */
@@ -189,19 +189,13 @@ a {
   border: 0;
 }
 
-.piece-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
 .chess-piece {
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* ── Buttons ─────────────────────────────────────────────────────── */
