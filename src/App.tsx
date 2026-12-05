@@ -136,8 +136,9 @@ export default function App() {
               <span className="eyebrow">Local Stockfish review</span>
               <h1>A coach's review, <em>move by move.</em></h1>
               <p className="lede">
-                Load a PGN or a Chess.com game. Stockfish 19 grades every position in this tab, then
-                shows accuracy, the turning points and a plain-language note on every move.
+                Enter a Chess.com username and pick a recent game. Stockfish 19 grades every position
+                in this tab, then shows accuracy, the turning points and a plain-language note on
+                every move.
               </p>
 
               <ul className="feature-list">

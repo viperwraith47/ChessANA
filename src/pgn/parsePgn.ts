@@ -23,7 +23,7 @@ function cleanHeader(value: string | undefined): string | undefined {
  */
 export function parsePgn(pgn: string): ParsedGame {
   const trimmed = pgn.trim()
-  if (!trimmed) throw new PgnParseError('Paste a PGN or load a game first.')
+  if (!trimmed) throw new PgnParseError('That game did not contain any PGN text.')
 
   const chess = new Chess()
   try {

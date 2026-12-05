@@ -1,6 +1,6 @@
 # Chess Review
 
-A browser-only game review built around the Game Review flow in the supplied iOS reference. Load a PGN or a Chess.com archive game: Stockfish grades every position locally, the report shows accuracy, classification counts, an evaluation graph and an estimated game rating, and **Start review** walks the game move by move with a coach note, board badge/arrow and the engine's best alternative. The engine runs in a Web Worker. There is no backend and no game data is uploaded.
+A browser-only game review built around the Game Review flow in the supplied iOS reference. Load a Chess.com game by username: Stockfish grades every position locally, the report shows accuracy, classification counts, an evaluation graph and an estimated game rating, and **Start review** walks the game move by move with a coach note, board badge/arrow and the engine's best alternative. The engine runs in a Web Worker. There is no backend and no game data is uploaded.
 
 The desktop report is the primary layout. On phones the primary review action is a fixed bottom bar above the safe area, tap targets are at least 44px, the board runs edge to edge, and analysis starts at depth 12 (Fast) because the engine is single-threaded. [`MOBILE_PLAN.md`](MOBILE_PLAN.md) describes the remaining mobile work (move-list and evaluation sheets).
 
@@ -32,7 +32,7 @@ npm run fetch:engine
 
 That downloads `stockfish-19-lite-single.js` and `.wasm` from the `stockfish.js` v19.0.1 release. The app needs the files served with the correct `application/wasm` MIME type; Vite does this automatically.
 
-**Try it:** click **Use a sample game**. It loads Anderssen–Dufresne, Berlin 1852, the "Opera Game" (47 plies), and starts the analysis.
+**Try it:** on the Chess.com tab, enter a username (for example `Hikaru`) and pick a game from the list. Loading it starts the analysis.
 
 ## Hosting on GitHub Pages
 
@@ -48,9 +48,7 @@ The engine is the single-threaded build, so Pages needs no COOP/COEP headers. No
 
 ## Using the review
 
-- **Paste PGN**: one standard-chess game per PGN. Comments, variations and clock annotations are accepted. Chess960 and other variants are rejected, and games over 400 plies are refused.
-- **Chess.com → By username**: fetches the player's public monthly archives and lists recent standard games.
-- **Chess.com → By game URL**: tries Chess.com's undocumented single-game resolver first, then asks for the player's username and reads the game from the official monthly archive. See the Chess.com section below.
+- **Chess.com username**: fetches the player's public monthly archives and lists recent standard games. Chess960 and other variants are skipped, and games over 400 plies are refused. The username is kept in a session cookie so the field can prefill.
 - **Game Report**: loading a game starts local analysis automatically. The graph and classification counts fill in as it runs; accuracy, the estimated Game Rating and the final coach summary appear when the run completes. The six key labels are shown first; **Show all labels** reveals all ten. If analysis is cancelled, the analysed counts remain visible with **Partial analysis** accuracy cells and a **not rated** Game Rating, and the coach says how many plies were graded.
 - **Start review**: enters the move-by-move screen once there are records. A cancelled run can still be reviewed up to the moves that were analysed. On desktop the report sidebar stays in view while the table is read, so the primary action does not scroll away. On phones and tablets the same action sits in the report header, above the coach note.
 - **Move review**: the horizontal eval strip, coach bubble, board classification badge, played-move arrow and move strip. Turn on **Best move** to replace the played-move arrow with the engine's green suggestion. **Next** advances one ply. On wide desktop the coach moves to the top of the right rail, with Flip/Best/Next below it; at tablet widths the coach stays above the board and the controls span below the board above the move list. On wide desktop the board is height-capped only when necessary so the whole board and move strip stay in view; on shorter tablet windows the move strip may scroll below the fold.
@@ -127,7 +125,7 @@ Chess.com asks clients to make serial requests and not hammer the API. This clie
 - loads the latest 2 months by default and at most 12 months, adding two months at a time when **Load 2 older months** is used; the control remains available when the latest window contains no standard games,
 - lists at most 30 games in the UI.
 
-**There is no documented single-game endpoint.** For a URL such as `https://www.chess.com/game/live/123456789`, the app makes a best-effort request to the undocumented `https://www.chess.com/callback/{live|daily}/game/{id}` resolver to discover the player and month. It then fetches the PGN from the documented monthly archive. If the resolver is unavailable, the app asks for the player's username and searches that player's archives instead. The undocumented route is never the only supported path.
+Imports are by username only. The app does not accept a game URL or a pasted PGN, and it never calls Chess.com's undocumented single-game resolver.
 
 ### Important browser limitation
 
@@ -136,9 +134,7 @@ This app is client-side, so Chess.com requests are made by the user's browser an
 - `api.chess.com` returned **HTTP 403** with `cf-mitigated: challenge` to the VM;
 - the page's `fetch` failed with `TypeError: Failed to fetch`.
 
-A normal residential browser may succeed, but this could not be verified here. The UI handles the failure explicitly: it explains that Chess.com blocked the request and offers a **Paste PGN instead** button. Pasting a PGN never depends on Chess.com's network or CORS policy. The app does not use a proxy and does not try to bypass Cloudflare.
-
-Chess.com game pages offer their own PGN export (Share → PGN). Copy that into the Paste PGN tab if the archive cannot be reached.
+A normal residential browser may succeed, but this could not be verified here. The UI handles the failure explicitly: it explains that Chess.com blocked the request. The app does not use a proxy and does not try to bypass Cloudflare.
 
 ## Project structure
 
@@ -153,21 +149,20 @@ src/
     explanation.ts            Full engine notes for Engine detail
     coach.ts                  Coach copy, report note, rating estimate, stats
     openingBook.ts            Small bundled opening table
-    pv.ts, sampleGame.ts, types.ts
+    pv.ts, types.ts
   engine/
     EngineClient.ts           UCI Web Worker wrapper (init, evaluate, cancel)
   pgn/
     parsePgn.ts               chess.js PGN parsing and validation
   chesscom/
-    chesscomApi.ts            Serialized archive client, URL resolution
-    parseChessComUrl.ts       URL parsing
+    chesscomApi.ts            Serialized archive client (username imports)
   components/
     report/                   Game Report, players/accuracy/table, Advanced Stats
     review/                   Coach bubble, move strip, actions, engine detail,
                               analysis panel, move list
     board/                    Board with classification badges/arrows, eval bar
     graph/EvalGraph.tsx       Clickable SVG evaluation graph
-    loader/                   PGN and Chess.com import UI
+    loader/                   Chess.com username import UI
     common/                   App bar, coach avatar, icons, classification badge
   theme/pieces/               Piece component that renders the PNG set
   hooks/useChessReview.ts     State, engine lifecycle, keyboard navigation
