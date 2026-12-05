@@ -2,7 +2,7 @@
 
 A browser-only game review built around the Game Review flow in the supplied iOS reference. Load a PGN or a Chess.com archive game: Stockfish grades every position locally, the report shows accuracy, classification counts, an evaluation graph and an estimated game rating, and **Start review** walks the game move by move with a coach note, board badge/arrow and the engine's best alternative. The engine runs in a Web Worker. There is no backend and no game data is uploaded.
 
-The desktop report is the primary layout. The site also has a responsive phone fallback, and [`MOBILE_PLAN.md`](MOBILE_PLAN.md) specifies the dedicated mobile web experience (fixed Start review/Next bars, edge-to-edge board, move-list and evaluation sheets).
+The desktop report is the primary layout. On phones the primary review action is a fixed bottom bar above the safe area, tap targets are at least 44px, the board runs edge to edge, and analysis starts at depth 12 (Fast) because the engine is single-threaded. [`MOBILE_PLAN.md`](MOBILE_PLAN.md) describes the remaining mobile work (move-list and evaluation sheets).
 
 The visual system is warm paper (`#F7F6F3`) with off-black ink, 1px hairlines and one muted green accent. Instrument Serif carries the landing headline, game title and coach headline; Geist runs the interface; Geist Mono carries evaluations, move numbers and coordinates. The fonts are self-hosted in `public/fonts/`. Classification colours are desaturated so the white symbols stay readable.
 

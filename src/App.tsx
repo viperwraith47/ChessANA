@@ -288,8 +288,8 @@ export default function App() {
             Chess.com's algorithm.
           </span>
           <span>
-            Board and piece artwork is an original SVG interpretation of the supplied Neo-style
-            reference. Not affiliated with Chess.com.
+            Board and piece artwork follows the supplied reference set. Not affiliated with
+            Chess.com.
           </span>
         </div>
       </footer>

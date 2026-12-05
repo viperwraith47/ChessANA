@@ -138,6 +138,15 @@ button {
   cursor: pointer;
 }
 
+button,
+a,
+input,
+select,
+textarea {
+  /* Tap feedback comes from the button styles, not the grey iOS/Android flash. */
+  -webkit-tap-highlight-color: transparent;
+}
+
 button:disabled {
   cursor: not-allowed;
 }

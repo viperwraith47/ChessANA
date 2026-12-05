@@ -2607,3 +2607,126 @@
   }
 }
 
+/* ── Phone polish: safe areas, fixed primary action, touch targets ── */
+
+@media (max-width: 760px) {
+  .app-bar {
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    padding-bottom: 6px;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    -webkit-backdrop-filter: blur(16px) saturate(1.08);
+    backdrop-filter: blur(16px) saturate(1.08);
+  }
+
+  /* 44px is the smallest target that is comfortable with a thumb. */
+  .app-bar-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .btn-start {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  /* 16px keeps iOS Safari from zooming the page when a field is focused. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  .coord {
+    font-size: 9px;
+  }
+
+  .strip-move {
+    min-height: 44px;
+  }
+
+  .strip-move:active {
+    background: var(--surface-raised);
+  }
+
+  .strip-nav {
+    width: 40px;
+  }
+
+  .action-ghost {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .action-ghost:active {
+    background: var(--page-deep);
+  }
+
+  .action-next {
+    min-width: 112px;
+    min-height: 48px;
+    font-size: 15px;
+  }
+
+  /* The entrance animation leaves a transform on the rail, and a transformed
+     ancestor would anchor the fixed bar to the rail instead of the viewport. */
+  .review-side {
+    animation: none;
+    transform: none;
+  }
+
+  /* Next stays reachable while the board, coach and move list scroll. */
+  .review-side > .review-actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    gap: 8px;
+    margin: 0;
+    padding: 8px max(12px, env(safe-area-inset-right, 0px))
+      calc(8px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    background: rgba(247, 246, 243, 0.94);
+    -webkit-backdrop-filter: blur(16px) saturate(1.08);
+    backdrop-filter: blur(16px) saturate(1.08);
+  }
+
+  /* Clear the fixed bar so the last card and the footer are not covered. */
+  .page-review {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-footer {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* The board reaches both edges on a portrait phone; the bar keeps its padding. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .page-review .review-stage > .board-frame {
+    margin-inline: -13px;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+}
+
+/* A short landscape window has no room to spare, so the bar returns to the flow. */
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  .review-side > .review-actions {
+    position: static;
+    padding: 8px 0;
+    border-top: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .page-review {
+    padding-bottom: 32px;
+  }
+}
+

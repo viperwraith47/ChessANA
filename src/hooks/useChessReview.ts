@@ -53,6 +53,17 @@ function clampPly(ply: number, total: number): number {
   return Math.max(0, Math.min(total, ply))
 }
 
+/**
+ * The engine is single-threaded WebAssembly, so a phone starts on the Fast
+ * depth instead of the desktop default. The depth controls still override it.
+ */
+function initialDepth(): number {
+  if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
+    return 12
+  }
+  return MOVE_CLASSIFICATION_CONFIG.engine.defaultDepth
+}
+
 export function useChessReview(): ChessReviewState {
   const [game, setGame] = useState<ParsedGame | null>(null)
   const [records, setRecords] = useState<MoveAnalysis[]>([])
@@ -60,7 +71,7 @@ export function useChessReview(): ChessReviewState {
   const [currentPly, setCurrentPly] = useState(0)
   const [orientation, setOrientation] = useState<'w' | 'b'>('w')
   const [showBestMove, setShowBestMove] = useState(false)
-  const [depth, setDepth] = useState<number>(MOVE_CLASSIFICATION_CONFIG.engine.defaultDepth)
+  const [depth, setDepth] = useState<number>(initialDepth)
   const [status, setStatus] = useState<ReviewPhase>('idle')
   const [progress, setProgress] = useState<AnalysisProgress | null>(null)
   const [error, setError] = useState<string | null>(null)

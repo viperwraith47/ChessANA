@@ -1,6 +1,6 @@
 # Mobile Game Review — implementation plan
 
-Status: **plan only**. The current app is a desktop-first responsive website. It already works at phone widths, but the layout below is the dedicated mobile experience to build next, based on the supplied iOS Game Review reference.
+Status: **partly built**. The phone pass from phases 1–2 is in place: safe-area padding, a fixed Next/Flip/Best bar in the review, minimum 44px touch targets, an edge-to-edge portrait board, 16px form fields and a Fast (12) default depth on coarse pointers. The sheets, gestures and landscape rail below are still to build.
 
 ## 1. Goals
 
