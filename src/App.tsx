@@ -234,6 +234,7 @@ export default function App() {
                 classification={currentRecord?.classification ?? null}
                 bestMoveUci={review.bestMoveUci}
                 showBestMove={review.showBestMove}
+                ply={review.currentPly}
               />
 
               <MoveStrip

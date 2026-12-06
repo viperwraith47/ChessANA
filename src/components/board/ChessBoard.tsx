@@ -1,17 +1,10 @@
 import { MOVE_CLASSIFICATION_CONFIG } from '../../analysis/classificationConfig'
 import type { ClassificationKey } from '../../analysis/types'
-import { ChessPiece, type PieceColor, type PieceType } from '../../theme/pieces/ChessPiece'
 import { BookIcon } from '../common/Icons'
+import { BOARD_FILES as FILES, BOARD_RANKS as RANKS, parseBoard, squareOffset } from './boardPieces'
+import { PieceLayer } from './PieceLayer'
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
-
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const
-const RANKS = [8, 7, 6, 5, 4, 3, 2, 1] as const
-
-interface BoardPiece {
-  type: PieceType
-  color: PieceColor
-}
 
 export interface ChessBoardProps {
   fen: string
@@ -24,34 +17,12 @@ export interface ChessBoardProps {
   bestMoveUci?: string | null
   showBestMove?: boolean
   decorative?: boolean
-}
-
-function parseBoard(fen: string): Map<string, BoardPiece> {
-  const board = new Map<string, BoardPiece>()
-  const placement = fen.split(' ')[0] ?? ''
-  const rows = placement.split('/')
-  rows.forEach((row, rowIndex) => {
-    const rank = 8 - rowIndex
-    let fileIndex = 0
-    for (const symbol of row) {
-      if (/\d/.test(symbol)) {
-        fileIndex += Number(symbol)
-        continue
-      }
-      const color: PieceColor = symbol === symbol.toUpperCase() ? 'w' : 'b'
-      const type = symbol.toLowerCase() as PieceType
-      board.set(`${FILES[fileIndex]}${rank}`, { type, color })
-      fileIndex += 1
-    }
-  })
-  return board
+  /** Current ply, so a single step animates the pieces and a jump snaps them. */
+  ply?: number | null
 }
 
 function squareCenter(square: string, orientation: 'w' | 'b'): { x: number; y: number } {
-  const file = square.charCodeAt(0) - 97
-  const rank = Number(square[1]) - 1
-  const column = orientation === 'w' ? file : 7 - file
-  const row = orientation === 'w' ? 7 - rank : rank
+  const { column, row } = squareOffset(square, orientation)
   return { x: column * 12.5 + 6.25, y: row * 12.5 + 6.25 }
 }
 
@@ -119,8 +90,8 @@ export function ChessBoard({
   bestMoveUci = null,
   showBestMove = false,
   decorative = false,
+  ply = null,
 }: ChessBoardProps) {
-  const pieces = parseBoard(fen)
   const fileOrder = orientation === 'w' ? FILES : [...FILES].reverse()
   const rankOrder = orientation === 'w' ? RANKS : [...RANKS].reverse()
   const label = classification ? MOVE_CLASSIFICATION_CONFIG.labels[classification] : null
@@ -167,7 +138,6 @@ export function ChessBoard({
         {rankOrder.map((rank, displayRow) =>
           fileOrder.map((file, displayColumn) => {
             const square = `${file}${rank}`
-            const piece = pieces.get(square)
             const light = (file.charCodeAt(0) - 97 + rank) % 2 === 0
             const isTo = lastMove?.to === square
             const classes = [
@@ -193,14 +163,6 @@ export function ChessBoard({
                     : undefined
                 }
               >
-                {piece && (
-                  <ChessPiece
-                    type={piece.type}
-                    color={piece.color}
-                    decorative
-                    className="board-piece"
-                  />
-                )}
                 {displayRow === 7 && (
                   <span className={`coord coord-file ${light ? 'on-light' : 'on-dark'}`} aria-hidden="true">
                     {file}
@@ -228,6 +190,8 @@ export function ChessBoard({
             )
           }),
         )}
+
+        <PieceLayer fen={fen} orientation={orientation} ply={ply} animate={!decorative} />
 
         {(playedPoints || bestPoints) && (
           <svg className="board-arrow" viewBox="0 0 100 100" aria-hidden="true">

@@ -1288,6 +1288,36 @@
   pointer-events: none;
 }
 
+/* One slot per piece, keyed by piece identity, so a move slides the same
+   element from its old square to its new one instead of popping. */
+.piece-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.piece-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+  transition: transform 190ms cubic-bezier(0.22, 0.68, 0.28, 1);
+  will-change: transform;
+}
+
+/* Jumps (move-list clicks, board flips) land instantly instead of sliding. */
+.piece-layer.is-instant .piece-slot {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece-layer .piece-slot {
+    transition: none;
+  }
+}
+
 .board-piece {
   position: absolute;
   top: 1%;
