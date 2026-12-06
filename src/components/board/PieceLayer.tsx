@@ -141,9 +141,15 @@ export function PieceLayer({ fen, orientation, ply = null, animate = true }: Pie
     return () => cancelAnimationFrame(frame)
   }, [instant])
 
+  // Ids only ever grow, so ordering by id keeps the DOM children in a fixed
+  // sequence: React then updates a slot's transform in place. If the order
+  // tracked board order instead, React would re-insert the moved slot and the
+  // browser would drop the transition (a re-inserted node has no previous style).
+  const ordered = [...pieces].sort((a, b) => a.id - b.id)
+
   return (
     <div className={instant ? 'piece-layer is-instant' : 'piece-layer'} aria-hidden="true">
-      {pieces.map((piece) => {
+      {ordered.map((piece) => {
         const { column, row } = squareOffset(piece.square, orientation)
         return (
           <div
