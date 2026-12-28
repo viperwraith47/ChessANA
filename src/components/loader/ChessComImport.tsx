@@ -6,7 +6,8 @@ import {
   getRememberedChessComUsername,
   rememberChessComUsername,
 } from '../../utils/chessComUsernameCookie'
-import { SearchIcon } from '../common/Icons'
+import { ChessPiece } from '../../theme/pieces/ChessPiece'
+import { ArrowRightIcon, ChevronRightIcon, CloseIcon } from '../common/Icons'
 
 interface RecentMeta {
   monthsLoaded: number
@@ -18,6 +19,19 @@ export interface ChessComImportProps {
   onLoadPgn: (pgn: string) => void
 }
 
+/** Tint the score chip by what the searched player got out of the game. */
+function outcomeClass(game: ChessComGame, username: string): string {
+  const me = username.trim().toLowerCase()
+  const score = chessComResult(game)
+  if (score === '½–½' || score === '—') return ''
+  const whiteWon = score === '1–0'
+  const white = game.white.username.toLowerCase()
+  const black = game.black.username.toLowerCase()
+  if (me === white) return whiteWon ? 'is-win' : 'is-loss'
+  if (me === black) return whiteWon ? 'is-loss' : 'is-win'
+  return ''
+}
+
 export function ChessComImport({ onLoadPgn }: ChessComImportProps) {
   const [username, setUsername] = useState(() => getRememberedChessComUsername())
   const [games, setGames] = useState<ChessComGame[]>([])
@@ -25,11 +39,27 @@ export function ChessComImport({ onLoadPgn }: ChessComImportProps) {
   const [months, setMonths] = useState(2)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     return () => abortRef.current?.abort()
   }, [])
+
+  // Lift the hero while the bottom sheet is open, and put it back when it closes.
+  useEffect(() => {
+    document.body.classList.toggle('lp-drawer-open', open)
+    return () => document.body.classList.remove('lp-drawer-open')
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open])
 
   async function runTask(task: (signal: AbortSignal) => Promise<void>) {
     abortRef.current?.abort()
@@ -69,6 +99,7 @@ export function ChessComImport({ onLoadPgn }: ChessComImportProps) {
         archivesAvailable: result.archivesAvailable,
         skippedVariants: result.skippedVariants,
       })
+      setOpen(true)
       if (result.games.length === 0) {
         setError(
           result.skippedVariants > 0
@@ -82,6 +113,7 @@ export function ChessComImport({ onLoadPgn }: ChessComImportProps) {
   function loadChosenGame(game: ChessComGame) {
     try {
       setError(null)
+      setOpen(false)
       onLoadPgn(game.pgn)
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : String(loadError))
@@ -89,131 +121,201 @@ export function ChessComImport({ onLoadPgn }: ChessComImportProps) {
   }
 
   const retryable = error !== null && games.length === 0
+  const me = username.trim().toLowerCase()
+  const searching = username.trim()
 
-  return (
-    <div className="import-panel">
-      <form
-        className="import-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void searchPlayer()
-        }}
-      >
-        <label className="field">
-          <span>
-            Chess.com username
-            <span className="field-optional">no login required</span>
-          </span>
-          <input
-            value={username}
-            onChange={(event) => {
-              const next = event.target.value
-              setUsername(next)
-              setError(null)
-              // Keeps the cookie in step with the field, including clears.
-              if (!next.trim()) rememberChessComUsername('')
-            }}
-            onBlur={() => rememberChessComUsername(username)}
-            placeholder="e.g. Hikaru"
-            autoComplete="off"
-            spellCheck={false}
-            disabled={loading}
-          />
-        </label>
-        <button type="submit" className="btn btn-primary" disabled={loading || !username.trim()}>
-          {loading ? <span className="spinner" /> : <SearchIcon size={16} />}
-          {loading ? 'Finding games…' : 'Find recent games'}
-        </button>
-      </form>
+  const subParts: string[] = []
+  if (searching) subParts.push(`@${searching}`)
+  if (meta) {
+    subParts.push(`last ${plural(meta.monthsLoaded, 'month')}`)
+    subParts.push(`${games.length} standard game${games.length === 1 ? '' : 's'}`)
+  }
 
-      <p className="form-note">
-        Uses Chess.com's public <code>api.chess.com/pub</code> archive, with no authentication.
-        Requests are serial and limited to the latest {plural(months, 'month')} to respect their rate
-        limits.
-      </p>
+  const canLoadMore =
+    meta !== null && meta.monthsLoaded < Math.min(12, meta.archivesAvailable)
+  const reachedLimit =
+    meta !== null &&
+    meta.archivesAvailable > 0 &&
+    meta.monthsLoaded >= Math.min(12, meta.archivesAvailable)
 
-      {meta && (
-        <div className="import-result-meta">
-          <span>
-            {games.length} standard game{games.length === 1 ? '' : 's'} · {meta.monthsLoaded} month
-            {meta.monthsLoaded === 1 ? '' : 's'} loaded
-          </span>
-          {meta.skippedVariants > 0 && (
-            <span>{plural(meta.skippedVariants, 'variant')} skipped</span>
-          )}
-        </div>
-      )}
-
-      {games.length > 0 && (
-        <div className="game-list" aria-label="Recent Chess.com games">
-          {games.slice(0, 30).map((game) => (
-            <button
-              type="button"
-              className="game-option"
-              key={game.url}
-              onClick={() => loadChosenGame(game)}
-            >
-              <span className="game-players">
-                <span className="player-line">
-                  <span className="color-dot white" />
-                  {game.white.username}
-                  {game.white.rating && <span className="rating">{game.white.rating}</span>}
-                </span>
-                <span className="player-line">
-                  <span className="color-dot black" />
-                  {game.black.username}
-                  {game.black.rating && <span className="rating">{game.black.rating}</span>}
-                </span>
-              </span>
-              <span className="game-score">{chessComResult(game)}</span>
-              <span className="game-badges">
-                <span className="game-badge">{timeClassLabel(game.time_class)}</span>
-                <span>{chessComDate(game.end_time)}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {meta && meta.monthsLoaded < Math.min(12, meta.archivesAvailable) && (
+  const errorBlock = error ? (
+    <p className="lp-error" role="alert">
+      {error}{' '}
+      {retryable && !loading && (
         <button
           type="button"
-          className="btn btn-ghost btn-sm month-button"
-          onClick={() => void searchPlayer(Math.min(12, meta.monthsLoaded + 2))}
-          disabled={loading}
+          className="lp-loadmore"
+          onClick={() => void searchPlayer()}
+          disabled={loading || !username.trim()}
         >
-          Load 2 older months
+          Try again
         </button>
       )}
-      {meta &&
-        meta.archivesAvailable > 0 &&
-        meta.monthsLoaded >= Math.min(12, meta.archivesAvailable) && (
-          <p className="form-note">
-            {meta.archivesAvailable > 12
-              ? 'Reached the 12-month import limit.'
-              : 'No older public archives available.'}
-          </p>
-        )}
+    </p>
+  ) : null
 
-      {error && (
-        <div className="form-error" role="alert">
-          <span>{error}</span>
-          {retryable && (
+  return (
+    <>
+      <div className="lp-import">
+        <form
+          className="lp-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void searchPlayer()
+          }}
+        >
+          <label className="sr-only" htmlFor="chesscom-user">
+            Chess.com username
+          </label>
+          <div className="lp-pill">
+            <span className="lp-pill-mark" aria-hidden="true">
+              <ChessPiece type="p" color="w" decorative />
+            </span>
+            <input
+              id="chesscom-user"
+              name="username"
+              value={username}
+              onChange={(event) => {
+                const next = event.target.value
+                setUsername(next)
+                setError(null)
+                // Keeps the cookie in step with the field, including clears.
+                if (!next.trim()) rememberChessComUsername('')
+              }}
+              onBlur={() => rememberChessComUsername(username)}
+              placeholder="Chess.com username"
+              autoComplete="off"
+              spellCheck={false}
+              disabled={loading}
+            />
             <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => void searchPlayer()}
+              type="submit"
+              className="lp-submit"
               disabled={loading || !username.trim()}
             >
-              Try again
+              {loading ? (
+                <>
+                  <span className="spinner" aria-hidden="true" />
+                  Finding games…
+                </>
+              ) : (
+                <>
+                  Review games
+                  <ArrowRightIcon size={15} />
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+
+        <p className="lp-note mono">No login · Nothing leaves this tab</p>
+
+        {!open && errorBlock}
+      </div>
+
+      <div
+        className={`lp-drawer${open ? ' is-open' : ''}`}
+        role="dialog"
+        aria-label="Recent games"
+        aria-hidden={!open}
+        inert={!open}
+      >
+        <div className="lp-grabber" aria-hidden="true" />
+
+        <div className="lp-drawer-head">
+          <div>
+            <h2 className="lp-drawer-title">Recent games</h2>
+            <p className="lp-drawer-sub">{subParts.join(' · ')}</p>
+          </div>
+          <button
+            type="button"
+            className="lp-iconbtn"
+            onClick={() => setOpen(false)}
+            aria-label="Close recent games"
+          >
+            <CloseIcon size={17} />
+          </button>
+        </div>
+
+        {games.length > 0 ? (
+          <div className="lp-games" aria-label="Recent Chess.com games">
+            {games.slice(0, 30).map((game) => {
+              const whiteIsUser = game.white.username.toLowerCase() === me
+              const blackIsUser = game.black.username.toLowerCase() === me
+              return (
+                <button
+                  type="button"
+                  className="lp-game"
+                  key={game.url}
+                  onClick={() => loadChosenGame(game)}
+                >
+                  <span className="lp-game-left">
+                    <span className={`lp-score ${outcomeClass(game, username)}`}>
+                      {chessComResult(game)}
+                    </span>
+                    <span className="lp-game-names">
+                      <span className={`lp-game-line${whiteIsUser ? ' is-user' : ''}`}>
+                        {game.white.username}
+                        {game.white.rating && <b>{game.white.rating}</b>}
+                      </span>
+                      <span className={`lp-game-line${blackIsUser ? ' is-user' : ''}`}>
+                        {game.black.username}
+                        {game.black.rating && <b>{game.black.rating}</b>}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="lp-game-right">
+                    <span className="lp-game-meta">
+                      <span>{timeClassLabel(game.time_class)}</span>
+                      <span>{chessComDate(game.end_time)}</span>
+                    </span>
+                    <ChevronRightIcon size={15} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          error && (
+            <p className="lp-empty">
+              {error}{' '}
+              {retryable && !loading && (
+                <button
+                  type="button"
+                  className="lp-loadmore"
+                  onClick={() => void searchPlayer()}
+                  disabled={loading || !username.trim()}
+                >
+                  Try again
+                </button>
+              )}
+            </p>
+          )
+        )}
+
+        {open && error && games.length > 0 && errorBlock}
+
+        <div className="lp-drawer-foot">
+          <span>Standard chess only · variants skipped</span>
+          {canLoadMore && (
+            <button
+              type="button"
+              className="lp-loadmore"
+              onClick={() => void searchPlayer(Math.min(12, (meta?.monthsLoaded ?? months) + 2))}
+              disabled={loading}
+            >
+              {loading ? 'Loading…' : 'Load 2 older months'}
             </button>
           )}
+          {reachedLimit && (
+            <span>
+              {meta && meta.archivesAvailable > 12
+                ? 'Reached the 12-month import limit.'
+                : 'No older public archives available.'}
+            </span>
+          )}
         </div>
-      )}
-      <p className="import-disclaimer">
-        Not affiliated with Chess.com. Browser requests cannot set a custom User-Agent; the API may
-        throttle parallel or unusual traffic.
-      </p>
-    </div>
+      </div>
+    </>
   )
 }
