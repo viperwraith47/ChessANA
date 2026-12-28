@@ -13,9 +13,7 @@
   <img alt="Stockfish 19 lite WASM" src="https://img.shields.io/badge/Stockfish-19%20lite%20WASM-739552">
 </p>
 
-<p align="center"><em>The app's own title bar and page title still read "Chess Review"; ChessANA is the repository name.</em></p>
-
-ChessANA is a browser-only chess game review. Enter a **Chess.com username**, pick a recent game, and Stockfish 19 grades every position **inside your tab**. You get a Game Report with accuracy, classification counts, an evaluation graph and an estimated game rating, plus a move-by-move review with a coach note, a board badge and arrow, and the engine's better alternative.
+ChessANA is a browser-only chess game review. Type a **Chess.com username** into the single pill on the landing page, a recent-games sheet slides up, and Stockfish 19 grades every position **inside your tab**. You get a Game Report with a 2×2 summary bento, big accuracy numbers and a full-width evaluation graph, then a move-by-move review with the board, a slim evaluation strip, a floating coach pill and a permanent review panel.
 
 There is no backend, no account and no upload: the engine is WebAssembly in a Web Worker, and game data never leaves the browser. The only network requests are to Chess.com's public archive when you import a game.
 
@@ -33,16 +31,16 @@ There is no backend, no account and no upload: the engine is WebAssembly in a We
 
 ## ✨ Features
 
-- **🧑‍💻 Import by Chess.com username:** the app reads the documented published-data archive, lists recent standard games with both players, ratings, result, time class and date, and skips Chess960 and other variants. No login is required.
-- **📊 A full game report:** evaluation graph, accuracy for both players, classification counts (six key labels first, ten under **Show all labels**), a player/accuracy scorecard, Advanced Stats and an estimated **Game Rating**.
+- **🧑‍💻 Import by Chess.com username:** one pill-shaped field on the landing page. Press **Review games** and a bottom sheet slides up with recent standard games — both players, ratings, result, time class and date — skipping Chess960 and other variants. No login required.
+- **📊 A calm game report:** big accuracy numbers for both players, a full-width evaluation graph, and a 2×2 bento summary (best moves, errors, estimated game rating, advanced stats). **Show breakdown** reveals all ten classification rows and the detailed advanced stats in place.
 - **🏷️ Ten move labels, one precedence order:** Book, Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Miss and Blunder are assigned by fixed rules, not by sampling — the order is explained below.
-- **💬 A coach note on every move:** a short verdict in the coach bubble, and a fuller note in **Engine detail** with the engine's preferred move, its line, the evaluation change, move accuracy and search depth.
-- **♟️ Read the board, not a table:** the played move gets an arrow and a classification badge; turning on **Best move** replaces it with the engine's green suggestion so two arrows never fight for the same board.
-- **🧭 Many ways to move:** **Start review** walks the game with **Next**, the move strip, the move list, the evaluation graph (click or drag), or `←`/`→`, `Home`/`End`, with `Escape` back to the report. Flip the board whenever you like.
-- **🎚️ Three depth presets:** Fast (12), Balanced (16, default) and Deep (20). Re-analysis keeps the loaded game, and cancelling stops the run while keeping the move records already graded.
-- **📱 Phone-aware by default:** the primary review action is a fixed bottom bar above the safe area, tap targets are at least 44 px, form fields are 16 px, the board runs edge to edge, and analysis starts at depth 12 on coarse pointers.
+- **💬 A coach that stays out of the way:** the move review keeps a floating coach pill under the board; the permanent right-hand panel carries the full coach note, the move list, the engine's best line and search depth.
+- **♟️ Read the board, not a table:** the played move gets an arrow and a classification badge; the panel's target button replaces it with the engine's green suggestion so two arrows never fight for the same board.
+- **🧭 Many ways to move:** start from the report, then step with the arrows beside the board, the move list, the evaluation graph (click or drag), or `←`/`→`, `Home`/`End`, with `Escape` back to the report. Flip the board from the panel header.
+- **🎚️ Three depth presets:** Fast (12), Balanced (16, default) and Deep (20) live inside the review panel. Re-analysis keeps the loaded game, and cancelling stops the run while keeping the moves already graded.
+- **📱 Phone-aware by default:** below 1120 px the review panel drops under the board, tap targets are at least 44 px, form fields are 16 px, and analysis starts at depth 12 on coarse pointers.
 - **🔒 Local and quiet:** analysis runs on your device, the game lives in memory, and the only cookie is a session cookie holding the username so the form can prefill.
-- **🖋️ Warm, editorial design:** paper background, off-black ink, hairline rules, Instrument Serif headlines and Geist for the interface, with self-hosted fonts and desaturated classification colours that keep white symbols legible.
+- **🖋️ Warm, editorial design, fewer borders:** paper background, off-black ink, Instrument Serif headlines over Geist, self-hosted fonts, and surfaces separated by whitespace instead of rules.
 - **🚀 Deploys as static files:** one relative-base build works on a project page, a user page or a custom domain, with no headers, no COOP/COEP and no server.
 
 ---
@@ -240,16 +238,17 @@ src/
   pgn/parsePgn.ts             chess.js PGN parsing and validation
   chesscom/chesscomApi.ts     Serialized archive client (username imports)
   components/
-    report/                   Game Report, players/accuracy, table, Advanced Stats
-    review/                   Coach bubble, move strip, actions, engine detail,
-                              analysis panel, move list
-    board/                    Board with badges and arrows, eval bar
+    report/                   Game Report: accuracy hero, bento summary,
+                              Show-breakdown table, advanced stats
+    review/                   ReviewScreen, permanent review panel, move list,
+                              engine detail
+    board/                    Board with badges and arrows, vertical eval strip
     graph/EvalGraph.tsx       Clickable SVG evaluation graph
-    loader/                   Chess.com username import UI
-    common/                   App bar, coach avatar, icons, classification badge
+    loader/                   Landing pill form + recent-games bottom sheet
+    common/                   Header, coach avatar, icons, classification badge
   theme/pieces/               Piece component that renders the PNG set
   hooks/useChessReview.ts     State, engine lifecycle, keyboard navigation
-  styles/                     Design tokens and layout
+  styles/                     Design tokens, legacy layout, redesign.css
 public/engine/                Vendored Stockfish 19 lite single-threaded build
 public/pieces/                Piece artwork (wp.png … bk.png)
 public/coach.jpg              Original generated coach portrait
@@ -265,31 +264,23 @@ verification/                 Screenshots from each verified pass
 
 `npm run build` (TypeScript + Vite) passes, and these behaviours were checked in a real browser rather than assumed.
 
+- **Redesign pass (28 December 2026):** the three core views were rebuilt and smoke-tested end to end in headless Chromium against a mocked Chess.com archive with the real Stockfish worker: landing → pill form → recent-games sheet → game load → completed 47-ply analysis → Game Report → Show breakdown (10 rows) → Move Review, stepping with the arrow keys. Zero console errors; no horizontal overflow at 1440×900 or 390×844; the report bento renders as two columns at 1440.
 - **Live deploy:** the app serves from `https://viperwraith47.github.io/ChessANA/`; the deployed page returns 200 and loads its hashed JS and CSS with correct content types.
-- **Username-only loader on the live site:** the import panel holds exactly one input (placeholder `e.g. Hikaru`) and one button (**Find recent games**), with no tablist and no textarea anywhere in the document. The live page text contains no "PGN", "game URL" or "sample game", and the deployed bundle contains none of "Paste PGN", "By game URL" or "Use a sample game".
-- **Session cookie on the live site:** typing a username and leaving the field sets `chesscom_username` with `Path=/; SameSite=Lax` and no `Max-Age`; a reload prefills the field and enables **Find recent games**; clearing the name removes the cookie, and the next reload shows an empty field.
-- **A real game, start to finish:** the Evergreen Game — the test game used for this section, from before the in-app sample was removed — analysed 47 plies at depth 16 with 47 move records.
-- **A mocked Chess.com archive** verified the import path end-to-end: with zero standard games in the latest two months, **Load 2 older months** appeared; months 3–4 produced a game and a completed review, using serial requests to the documented endpoints. The **live** Chess.com path stays blocked in this environment (see above).
-- **Screenshots:** every image above is checked into `verification/`, alongside `editorial-report-full-1440x900.png`, `editorial-start-card.png`, `editorial-review-1440x790.png`, the 390 × 844 and 320 × 800 report/review captures, and older `review*` captures from earlier iterations.
+- **Username-only loader:** the import pill holds one input (placeholder `Chess.com username`) and one button (**Review games**), with no tablist and no textarea anywhere in the document.
+- **Session cookie:** typing a username and leaving the field sets `chesscom_username` with `Path=/; SameSite=Lax` and no `Max-Age`; a reload prefills the field; clearing the name removes the cookie.
+- **A real game, start to finish:** the Evergreen Game analysed 47 plies at depth 16 with 47 move records.
+- **A mocked Chess.com archive** verified the import path end-to-end, including **Load 2 older months** and a retry state when no standard games are found.
 
 <details>
-<summary><strong>Full verification log</strong> (board geometry, copy, edge cases)</summary>
+<summary><strong>Earlier verification log</strong> (board geometry, copy, edge cases)</summary>
 
-- **Board geometry:** the review board renders eight equal rows. At 1440 × 900 the 600 px board gives 64 squares of **75 × 75 px**; at 1440 × 790 the stage caps at 595 px, giving **74.38 × 74.38 px** squares with the move strip ending at **788 px** in a 790 px viewport. The 390 × 844 fallback gives a 364 px board with 45.5 px squares, and 320 × 800 gives a 284 px board, with no horizontal overflow. Before the fix the implicit grid produced eight uneven rows: 63.94, 63.94, 23.05, 23.05, 23.06, 23.06, 63.95 and 63.95 px.
-- **Analysis consistency:** across runs, White's accuracy was **88.2–89.3%** and Black's **74.1–77.2%**. The first active-tab run took 42 s; a later run on a throttled background tab took 1 m 44 s.
-- **Labels behave:** the Evergreen Game produces a natural **Brilliant** at `22. Bf5+` (a mating sacrifice), while `24. Bxe7#` stays **Great**, not Miss — a delivered checkmate is not a missed mate. That run reported 1 Brilliant, 6 Great and 6 Best for White.
-- **Game Report at 1440 × 1000:** coach summary, graph, player/accuracy table, six primary rows plus **Show all labels** (all ten), estimated Game Rating, Advanced Stats and Start review. Both player names sit on one line, the black player column is a full grid column (a collapsed-column bug was found and fixed), and the report is a two-column desktop layout with a sticky side column. At 1440 × 700, scrolling the side column internally leaves the Start card at the top (88 px). The report and review each expose exactly one `h1`; the app-bar title is a non-heading label and the board is announced as a labelled image with side to move and last move.
-- **Responsive restyle** exercised at 1440 × 900, 1440 × 790, 390 × 844 and 320 × 800: self-hosted fonts loaded, no horizontal overflow, and the graph measured its container so tick labels matched size in the 790 px report, the 356 px rail and the phone layouts. On phones the loader follows the intro and precedes the feature list, keeping the primary form action in the first screen. Below 1041 px the report header carries Start review; above it the sticky side card carries it at 88 px.
-- **Move review on the same game:** eval strip, coach bubble, board highlight and badge, played-move arrow, move strip, Next, move list, graph and Engine detail. At `7. Be2` it shows a red **Blunder** badge and arrow, `M-1`, and "Stockfish preferred Qe2…". With **Best move** on, the played arrow is replaced by a green best-move arrow.
-- **Copy honesty:** the coach now says a mate swing "allowed a forced mate" instead of turning the mate score into a fictitious **92.6 pawns**; the evaluation chip says "mate swing" rather than a hundred-pawn loss.
-- **Phone pass at 390 × 844 and 320 × 800:** no horizontal overflow; starting review from a scrolled report resets `window.scrollY` to 0 and focuses the review `main`; clicking **Next** and pressing `End` scroll only the move-list pane; the **estimate** tag stays visible; arrow keys advance the review (the active chip became `2. Nf3` after two presses).
-- **Navigation:** move-list selection, graph click/drag, keyboard arrows, board flip, depth selection, cancel and re-analysis were all exercised. After clicking a graph point and pressing `←`, the counter, active move, tooltip and `aria-valuenow` all stayed on the same ply. The graph tooltip shows only while hovering.
-- **Variant rejection:** `Variant "Atomic"`, `"Horde"` and `"Chess960"` throw, while no header, `Standard`, `Chess` and `From Position` parse normally.
-- **All-book game:** a 5-ply all-book game shows **Book only** in the accuracy notes, **—** instead of a misleading 0.0%, a **—** Game Rating and "Book moves, all the way." The CTA and engine panel both say **5 plies**.
-- **Near-best at depth 12:** the Evergreen Game produced a **Best** move (`O-O`, engine pick `Qb3`) whose note says it is within 10 centipawns of the top choice and names `Qb3`, instead of claiming an exact match.
-- **A real Miss:** a short game gave **Miss** at `4. Qh4`, missing `Qxf7#`, with the note and engine pick showing the missed mate.
-- **One-move game:** singular copy throughout (`1 move (1 ply)`, `1 ply analysed`), **No moves** for the side that never moved, **—** for the too-short Game Rating, and "Only one move to review."
-- **Partial runs:** cancelling a 20-ply game after 7 plies shows partial counts (4 White, 3 Black), **Partial analysis** on both accuracy boxes, **not rated** for Game Rating, "Analysis stopped early." and **7 plies of 20 plies analysed**; **Review analysed moves** still opens the partial review. A run cancelled after 5 plies shows **Opening 3 / 2**, matching the **Book 3 / 2** row, and accessible names include "Partial analysis".
+- **Board geometry:** at 1440 × 900 the 600 px board gives 64 squares of **75 × 75 px**; at 390 × 844 a 364 px board gives 45.5 px squares; 320 × 800 gives a 284 px board, with no horizontal overflow.
+- **Analysis consistency:** across runs, White's accuracy was **88.2–89.3%** and Black's **74.1–77.2%**. A run on a throttled background tab took 1 m 44 s.
+- **Labels behave:** the Evergreen Game produces a natural **Brilliant** at `22. Bf5+`, while `24. Bxe7#` stays **Great**, not Miss.
+- **Copy honesty:** the coach says a mate swing "allowed a forced mate" instead of turning the mate score into fictitious pawns; the evaluation chip says "mate swing".
+- **Phone pass at 390 × 844 and 320 × 800:** no horizontal overflow; keyboard navigation, move-list scrolling and the estimate tag all behave.
+- **Variant rejection:** `Variant "Atomic"`, `"Horde"` and `"Chess960"` throw, while `Standard` and `Chess` parse normally.
+- **Partial runs:** cancelling mid-run shows partial counts, **Partial analysis** on both accuracy boxes, **not rated** for Game Rating and "Analysis stopped early."
 
 </details>
 
@@ -308,7 +299,7 @@ verification/                 Screenshots from each verified pass
 - The import depends on Chess.com's public archive being reachable from your browser. There is no game-URL field, no PGN paste and no proxy, so a blocked or rate-limited archive cannot be worked around inside the app.
 - The eval graph clamps to ±8 pawns, so forced mates appear at the top or bottom edge; the text evaluation always shows the exact mate distance or centipawn value.
 - Stockfish's MultiPV output can shift slightly with hash state at a fixed depth, so re-analysis may move a few classifications or accuracies.
-- The phone layout is a responsive fallback, not the dedicated mobile experience. [`MOBILE_PLAN.md`](MOBILE_PLAN.md) covers the remaining fixed action bars, sheets, gestures and safe-area work.
+- The phone layout is a responsive fallback: below 1120 px the review panel moves under the board instead of floating beside it.
 - The board is a single labelled image for screen readers (side to move, last move, classification). Square-by-square navigation and a piece-by-piece explorer are not implemented; the move list and coach copy carry the move information.
 
 ---
