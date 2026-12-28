@@ -1,9 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { MOVE_CLASSIFICATION_CONFIG } from '../../analysis/classificationConfig'
-import { formatEvalCompact } from '../../analysis/evalMath'
 import type { MoveAnalysis, ParsedMove } from '../../analysis/types'
-import { plural } from '../../utils/format'
-import { ClassificationBadge } from '../common/ClassificationBadge'
 
 export interface MoveListProps {
   records: MoveAnalysis[]
@@ -23,7 +20,7 @@ export function MoveList({ records, moves, totalPlies, currentPly, onSelect }: M
     if (!container || !active) return
 
     // Scroll only the move-list pane. scrollIntoView() also moves the window,
-    // which jumps the whole phone page away from the board.
+    // which jumps a phone page away from the board.
     const listRect = container.getBoundingClientRect()
     const activeRect = active.getBoundingClientRect()
     if (activeRect.top < listRect.top) {
@@ -36,83 +33,50 @@ export function MoveList({ records, moves, totalPlies, currentPly, onSelect }: M
   const rows = Math.max(1, Math.ceil(totalPlies / 2))
 
   return (
-    <section className="card movelist-card" aria-label="Move list">
-      <div className="card-head moves-head">
-        <div>
-          <span className="eyebrow">Move list</span>
-          <h2>
-            {plural(Math.ceil(totalPlies / 2), 'move')}{' '}
-            <span className="moves-sub">({plural(totalPlies, 'ply', 'plies')})</span>
-          </h2>
-        </div>
-        <div className="moves-status">
-          <span className="moves-analysed">{records.length}</span> analysed
-        </div>
-      </div>
-
-      <div className="moves-scroll" ref={scrollRef}>
-        {Array.from({ length: rows }, (_, rowIndex) => {
-          const whitePly = rowIndex * 2 + 1
-          const blackPly = rowIndex * 2 + 2
-          return (
-            <div className="move-row" key={rowIndex}>
-              <span className="move-number">{rowIndex + 1}.</span>
-              {[whitePly, blackPly].map((ply) => {
-                const record = byPly.get(ply)
-                const move = moves[ply - 1]
-                const active = currentPly === ply
-                if (ply > totalPlies) {
-                  return <span className="move-empty" key={ply} />
-                }
-                return (
-                  <button
-                    key={ply}
-                    type="button"
-                    className={`move-btn ${active ? 'is-active' : ''}`}
-                    data-active={active ? 'true' : undefined}
-                    aria-current={active ? 'step' : undefined}
-                    onClick={() => onSelect(ply)}
-                    title={
-                      record
-                        ? MOVE_CLASSIFICATION_CONFIG.labels[record.classification].description
-                        : 'Not analysed yet'
-                    }
-                  >
-                    <span className="move-san">{record?.move.san ?? move?.san ?? '—'}</span>
-                    <span className="move-tail">
-                      {record && <ClassificationBadge classification={record.classification} size="sm" />}
-                      {record && (
-                        <span className="move-eval">{formatEvalCompact(record.evalAfterWhite)}</span>
-                      )}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )
-        })}
-      </div>
-
-      <details className="legend">
-        <summary>Classification key</summary>
-        <div className="legend-grid">
-          {MOVE_CLASSIFICATION_CONFIG.classificationOrder.map((key) => {
-            const label = MOVE_CLASSIFICATION_CONFIG.labels[key]
-            return (
-              <div className="legend-item" key={key}>
-                <ClassificationBadge classification={key} size="sm" />
-                <div>
-                  <strong>{label.name}</strong>
-                  <span>{label.description}</span>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-        <p className="legend-note">
-          Thresholds are adjustable in one config object: <code>classificationConfig.ts</code>.
-        </p>
-      </details>
-    </section>
+    <div className="rv-movelist" ref={scrollRef} role="group" aria-label="Move list">
+      {Array.from({ length: rows }, (_, rowIndex) => {
+        const whitePly = rowIndex * 2 + 1
+        const blackPly = rowIndex * 2 + 2
+        return (
+          <div className="rv-move-row" key={rowIndex}>
+            <span className="rv-move-num" aria-hidden="true">
+              {rowIndex + 1}
+            </span>
+            {[whitePly, blackPly].map((ply) => {
+              if (ply > totalPlies) {
+                return <span className="rv-move-empty" key={ply} />
+              }
+              const record = byPly.get(ply)
+              const move = moves[ply - 1]
+              const active = currentPly === ply
+              const label = record
+                ? MOVE_CLASSIFICATION_CONFIG.labels[record.classification]
+                : null
+              return (
+                <button
+                  key={ply}
+                  type="button"
+                  className={`rv-move-btn${active ? ' is-active' : ''}`}
+                  data-active={active ? 'true' : undefined}
+                  aria-current={active ? 'step' : undefined}
+                  aria-label={`${move?.moveNumber ?? ''}${move?.color === 'w' ? '.' : '…'} ${
+                    move?.san ?? ''
+                  }${label ? `, ${label.name}` : ''}`}
+                  title={label ? label.description : 'Not analysed yet'}
+                  onClick={() => onSelect(ply)}
+                >
+                  <span
+                    className="rv-move-dot"
+                    aria-hidden="true"
+                    style={{ background: label ? label.color : '#d8d5cd' }}
+                  />
+                  <span className="rv-move-san">{move?.san ?? '—'}</span>
+                </button>
+              )
+            })}
+          </div>
+        )
+      })}
+    </div>
   )
 }

@@ -1,57 +1,79 @@
 import type { EngineStatus } from '../../hooks/useChessReview'
 import { ChessPiece } from '../../theme/pieces/ChessPiece'
-import { ChevronLeftIcon, CloseIcon } from './Icons'
+import { ChevronLeftIcon } from './Icons'
 
 export interface AppBarProps {
-  hasGame: boolean
-  screen: 'report' | 'review'
+  screen: 'landing' | 'report' | 'review'
   engineStatus: EngineStatus
   onBack: () => void
   onClose: () => void
 }
 
-function engineLabel(status: EngineStatus): string {
-  if (status === 'ready') return 'Stockfish 19 ready'
-  if (status === 'loading') return 'Loading Stockfish'
-  return 'Engine unavailable'
+function engineState(status: EngineStatus): string {
+  if (status === 'ready') return 'READY'
+  if (status === 'loading') return 'LOADING'
+  return 'UNAVAILABLE'
 }
 
-export function AppBar({ hasGame, screen, engineStatus, onBack, onClose }: AppBarProps) {
-  return (
-    <header className="app-bar">
-      <div className="app-bar-left">
-        {hasGame && (
-          <button
-            type="button"
-            className="app-bar-icon"
-            onClick={screen === 'review' ? onBack : onClose}
-            aria-label={screen === 'review' ? 'Back to game report' : 'Load another game'}
-            title={screen === 'review' ? 'Back to game report' : 'Load another game'}
-          >
-            {screen === 'review' ? <ChevronLeftIcon size={21} /> : <CloseIcon size={19} />}
-          </button>
-        )}
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <ChessPiece type="n" color="b" decorative />
+function Brand({ asButton, onClose }: { asButton?: boolean; onClose?: () => void }) {
+  const inner = (
+    <>
+      <span className="apphdr-mark" aria-hidden="true">
+        <ChessPiece type="n" color="w" decorative />
+      </span>
+      <span className="apphdr-name">ChessANA</span>
+    </>
+  )
+  if (asButton) {
+    return (
+      <button
+        type="button"
+        className="apphdr-brandbtn"
+        onClick={onClose}
+        aria-label="Back to the start"
+        title="Back to the start"
+      >
+        {inner}
+      </button>
+    )
+  }
+  return <span className="apphdr-brand">{inner}</span>
+}
+
+export function AppBar({ screen, engineStatus, onBack, onClose }: AppBarProps) {
+  if (screen === 'review') {
+    return (
+      <header className="apphdr">
+        <button type="button" className="apphdr-back" onClick={onBack}>
+          <ChevronLeftIcon size={16} />
+          Game report
+        </button>
+        <span className="apphdr-side">STOCKFISH 19 · LOCAL</span>
+      </header>
+    )
+  }
+
+  if (screen === 'report') {
+    return (
+      <header className="apphdr">
+        <Brand asButton onClose={onClose} />
+        <div className="apphdr-right">
+          <span className={`apphdr-status is-${engineStatus}`} role="status">
+            <i className="apphdr-dot" aria-hidden="true" />
+            STOCKFISH 19 · {engineState(engineStatus)}
           </span>
-          <span className="brand-name">Chess Review</span>
+          <button type="button" className="apphdr-link" onClick={onClose}>
+            New game
+          </button>
         </div>
-      </div>
+      </header>
+    )
+  }
 
-      {hasGame && <span className="app-bar-title">Game review</span>}
-
-      <div className="app-bar-right">
-        <span
-          className={`engine-pill engine-${engineStatus}`}
-          role="status"
-          aria-label={engineLabel(engineStatus)}
-          title={engineLabel(engineStatus)}
-        >
-          <span className="ping" />
-          <span className="engine-label">{engineLabel(engineStatus)}</span>
-        </span>
-      </div>
+  return (
+    <header className="apphdr">
+      <Brand />
+      <span className="apphdr-side">STOCKFISH 19 · LOCAL</span>
     </header>
   )
 }

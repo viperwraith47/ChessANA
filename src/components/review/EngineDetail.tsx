@@ -1,6 +1,5 @@
 import { formatEval } from '../../analysis/evalMath'
 import type { MoveAnalysis } from '../../analysis/types'
-import { ChevronDownIcon, InfoIcon } from '../common/Icons'
 
 export interface EngineDetailProps {
   record: MoveAnalysis | null
@@ -9,81 +8,69 @@ export interface EngineDetailProps {
 export function EngineDetail({ record }: EngineDetailProps) {
   if (!record) {
     return (
-      <section className="card detail-card detail-empty">
-        <span className="eyebrow">Engine detail</span>
-        <p>Step to an analysed move to see Stockfish’s numbers, best line and full explanation.</p>
-      </section>
+      <div className="rv-engine-card">
+        <p className="rv-engine-empty">
+          Step to an analysed move to see Stockfish’s numbers, best line and full explanation.
+        </p>
+      </div>
     )
   }
 
   const mateSwing =
     record.lossCp >= 500 && (record.evalBefore.mate !== null || record.evalAfter.mate !== null)
   const lossText = mateSwing ? 'mate swing' : `−${(record.lossCp / 100).toFixed(2)}`
+  const before = formatEval(record.evalBeforeWhite)
+  const after = formatEval(record.evalAfterWhite)
 
   return (
-    <section className="card detail-card">
-      <details>
-        <summary className="detail-summary">
-          <span className="detail-summary-main">
-            <span className="eyebrow">Engine detail</span>
-            <span className="detail-evals">
-              {formatEval(record.evalBeforeWhite)}
-              <span aria-hidden="true">→</span>
-              {formatEval(record.evalAfterWhite)}
-            </span>
-          </span>
+    <div className="rv-engine-card">
+      <div className="rv-engine-top">
+        <span className="rv-engine-label">Best line</span>
+        <span className="rv-engine-evals">
+          {before} → {after}
           {!record.isBook && record.lossCp > 0 && (
-            <span
-              className="loss-chip"
-              title={
-                mateSwing
-                  ? 'The evaluation swung across a forced mate'
-                  : "Centipawns given up versus Stockfish's best line"
-              }
-            >
+            <span className="rv-loss" title="Centipawns given up versus Stockfish's best line">
               {lossText}
             </span>
           )}
-          <ChevronDownIcon size={17} className="detail-chevron" />
-        </summary>
+        </span>
+      </div>
 
-        <div className="detail-body">
-          <p className="detail-explanation">{record.explanation}</p>
+      {record.bestLineText ? (
+        <p className="rv-engine-line">{record.bestLineText}</p>
+      ) : (
+        <p className="rv-engine-line">—</p>
+      )}
 
-          <dl className="detail-grid">
-            {record.bestLineText && (
-              <div>
-                <dt>Best line</dt>
-                <dd>{record.bestLineText}</dd>
-              </div>
-            )}
-            {record.expectedLineText && (
-              <div>
-                <dt>Expected</dt>
-                <dd>{record.expectedLineText}</dd>
-              </div>
-            )}
-            {!record.playedBest && record.bestMoveSan && (
-              <div>
-                <dt>Engine pick</dt>
-                <dd>{record.bestMoveSan}</dd>
-              </div>
-            )}
-          </dl>
-
-          <p className="detail-meta">
-            <InfoIcon size={13} />
-            Eval from White’s side · {record.accuracy.toFixed(0)}% move accuracy · depth{' '}
-            {record.depth || '—'}
-          </p>
-
-          {record.classification === 'book' && (
-            <p className="detail-footnote">
-              Theory is named from a small bundled opening book, not Chess.com’s master database.
-            </p>
+      <details className="rv-engine-more">
+        <summary>Full note</summary>
+        {record.explanation && <p>{record.explanation}</p>}
+        <dl>
+          {record.expectedLineText && (
+            <div>
+              <dt>Expected line</dt>
+              <dd>{record.expectedLineText}</dd>
+            </div>
           )}
-        </div>
+          {!record.playedBest && record.bestMoveSan && (
+            <div>
+              <dt>Engine pick</dt>
+              <dd>{record.bestMoveSan}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Move accuracy</dt>
+            <dd>{record.accuracy.toFixed(0)}%</dd>
+          </div>
+          <div>
+            <dt>Depth</dt>
+            <dd>{record.depth || '—'}</dd>
+          </div>
+        </dl>
+        {record.classification === 'book' && (
+          <p>Theory is named from a small bundled opening book, not Chess.com’s master database.</p>
+        )}
       </details>
-    </section>
+    </div>
   )
 }

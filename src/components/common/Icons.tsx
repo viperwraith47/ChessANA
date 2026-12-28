@@ -34,6 +34,13 @@ export const ChevronRightIcon = (props: IconProps) => (
   </Icon>
 )
 
+export const ArrowRightIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 12h14" />
+    <path d="m13 6 6 6-6 6" />
+  </Icon>
+)
+
 export const FlipIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4 8h13l-3-3" />

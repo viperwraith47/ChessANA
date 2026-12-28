@@ -6,7 +6,7 @@ export interface EvalBarProps {
   evaluation: NumericEval | null
 }
 
-/** The horizontal evaluation bar used above the coach bubble in the review screen. */
+/** The slim vertical evaluation strip beside the board in Move Review. */
 export function EvalBar({ evaluation }: EvalBarProps) {
   const share = evaluation ? whiteWinPercent(evaluation, MOVE_CLASSIFICATION_CONFIG) : 50
   const safeShare = Math.max(2, Math.min(98, share))
@@ -16,12 +16,13 @@ export function EvalBar({ evaluation }: EvalBarProps) {
     : 'Evaluation not available yet'
 
   return (
-    <div className="eval-line">
-      <span className="eval-number">{label}</span>
-      <div className="eval-strip" role="img" aria-label={title}>
-        <div className="eval-strip-white" style={{ width: `${safeShare}%` }} />
-        <div className="eval-strip-mid" />
+    <>
+      <span className="rv-eval-chip" title={title}>
+        {label}
+      </span>
+      <div className="rv-evalbar" role="img" aria-label={title}>
+        <div className="rv-evalbar-white" style={{ height: `${safeShare}%` }} />
       </div>
-    </div>
+    </>
   )
 }
